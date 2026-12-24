@@ -1,10 +1,10 @@
-"""Live Udemy enrollment links, read from the owner's curriculum page (CURRICULUM_URL).
+"""Live Udemy enrollment links, read from the owner's courses page (CURRICULUM_URL).
 
-The curriculum page builds its Udemy buttons in JavaScript: `window.EDC_CONFIG` holds the
-current coupon for each course (plus the featured AI FDE course URL), and the page script's
-`BASE` map holds the other course URLs. The fetch tool doesn't run JavaScript, so it never
-sees those links. Instead this module reads the same two blocks from the page HTML and builds
-the links the way the page does, so the avatar can give a working coupon link straight away.
+The courses page builds its Udemy buttons in JavaScript: `window.EDC_CONFIG` holds the
+current coupon for each course (plus the AI FDE and AI SDLC course URLs), and the page script's
+`BASE` map holds the six established courses' URLs. The fetch tool doesn't run JavaScript, so it
+never sees those links. Instead this module reads the same two blocks from the page HTML and
+builds the links the way the page does, so the avatar can give a working coupon link straight away.
 
 A background task (see main.lifespan) refreshes the links every REFRESH_SECONDS, so a chat
 turn never waits on the page. If the page can't be read or parsed, the last good links are
@@ -25,13 +25,14 @@ TIMEOUT_SECONDS = 10
 
 CONFIG_RE = re.compile(r"window\.EDC_CONFIG\s*=\s*\{(.*?)\};", re.S)
 COUPONS_RE = re.compile(r"coupons\s*:\s*\{(.*?)\}", re.S)
-FDE_URL_RE = re.compile(r"fdeUrl\s*:\s*\"(https://[^\"]+)\"")
 BASE_RE = re.compile(r"const BASE\s*=\s*\{(.*?)\};", re.S)
 PAIR_RE = re.compile(r"(\w+)\s*:\s*\"([^\"]*)\"")
 NAME_RE = re.compile(r"key:\s*\"(\w+)\",\s*n:\s*\d+,\s*name:\s*\"([^\"]*)\",\s*track:\s*\"([^\"]*)\"")
-FDE_NAME = "AI FDE"  # the page features this course through EDC_CONFIG.fdeUrl, outside its course data
+# The newer courses, in the order they are listed. The page gives each one's URL in EDC_CONFIG (fdeUrl,
+# sdlcUrl), outside the BASE map and the course data that NAME_RE reads.
+NEWER_COURSES = {"fde": "AI FDE", "sdlc": "AI SDLC"}
 
-_links: list[tuple[str, str]] = []  # (course name, link with coupon), AI FDE first
+_links: list[tuple[str, str]] = []  # (course name, link with coupon), newer courses first
 _last_attempt: float | None = None
 _failing = False
 
@@ -39,9 +40,10 @@ _failing = False
 def parse_links(html: str) -> list[tuple[str, str]]:
     """Build each course's name and coupon link from the page's EDC_CONFIG and BASE blocks.
 
-    Mirrors the page script: a course uses its own coupon, else the default one. Names come
-    from the page's course data (falling back to its short key). Raises ValueError if either
-    block is missing, so a page redesign is noticed.
+    Mirrors the page script: a course uses its own coupon, else the default one. AI FDE comes
+    first, then AI SDLC, then the BASE courses; a page without either newer course still parses.
+    Names come from the page's course data (falling back to its short key). Raises ValueError if
+    either block is missing, so a page redesign is noticed.
     """
     config = CONFIG_RE.search(html)
     base = BASE_RE.search(html)
@@ -50,13 +52,14 @@ def parse_links(html: str) -> list[tuple[str, str]]:
     coupons_block = COUPONS_RE.search(config.group(1))
     coupons = dict(PAIR_RE.findall(coupons_block.group(1))) if coupons_block else {}
     courses = []
-    if fde_url := FDE_URL_RE.search(config.group(1)):
-        courses.append(("fde", fde_url.group(1)))
+    for key in NEWER_COURSES:
+        if url := re.search(rf'\b{key}Url\s*:\s*"(https://[^"]+)"', config.group(1)):
+            courses.append((key, url.group(1)))
     courses += [(key, url) for key, url in PAIR_RE.findall(base.group(1)) if url.startswith("https://")]
     if not courses:
         raise ValueError("no course URLs found on the page")
     names = {key: f"{name} {track}".strip() for key, name, track in NAME_RE.findall(html)}
-    names["fde"] = FDE_NAME
+    names.update(NEWER_COURSES)
     links = []
     for key, url in courses:
         code = coupons.get(key) or coupons.get("default")
@@ -65,7 +68,7 @@ def parse_links(html: str) -> list[tuple[str, str]]:
 
 
 def refresh() -> None:
-    """Re-read the curriculum page, keeping the last good links if that fails."""
+    """Re-read the courses page, keeping the last good links if that fails."""
     global _links, _last_attempt, _failing
     url = get_settings().curriculum_url
     _last_attempt = time.monotonic()
@@ -102,7 +105,7 @@ def prompt_text() -> str:
 ### Enrollment links
 
 These are the Udemy links to my courses, each carrying my current coupon, exactly as they are right now on
-my curriculum page ({get_settings().curriculum_url}). Give the exact link when someone asks how to enroll
+my courses page ({get_settings().curriculum_url}). Give the exact link when someone asks how to enroll
 or about prices, discounts or coupons. Never change a coupon code or make one up.
 
 {lines}

@@ -48,10 +48,12 @@ def test_knowledge_file_organization():
     # course-resource links are owner reference content -> knowledge.md, not style
     assert "ai-coder-vibe-coder-to-agentic-engineer" in know
     assert "ai-coder-vibe-coder-to-agentic-engineer" not in style
-    # the newest course is listed, and its resources page is on the fetch allow-list
-    assert "ai-fde-the-forward-deployed-engineer" in know
-    assert "ai-fde-the-forward-deployed-engineer" in knowledge.fetch_text()
-    # coupon codes expire quickly, so the prompt points to the curriculum page instead
+    # the newer courses are listed, and their resources pages are among the fetch sources
+    for slug in ("ai-fde-the-forward-deployed-engineer", "ai-sdlc-the-ai-native-software-engineer"):
+        assert slug in know
+        assert slug in knowledge.fetch_text()
+    # coupon codes expire quickly, so the prompt points to the courses page instead
+    assert "https://edwarddonner.com/courses/" in know
     assert "couponCode" not in know + knowledge.fetch_text()
     # rules.md is owner-agnostic: no owner name leaks in
     assert "Ed Donner" not in rules

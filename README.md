@@ -31,7 +31,7 @@ COOKIE_SECURE=0
 
 `SESSION_SECRET` signs the admin session cookie. It is optional locally - if unset, it is derived from `ADMIN_PASSWORD` - but set it to a long random value (e.g. run `openssl rand -hex 32`) so that changing your admin password later does not invalidate live admin sessions. `COOKIE_SECURE` gates whether that cookie requires HTTPS: leave it `0` (or unset) for local http; it is set to `1` automatically in production (see [Deploy to fly.io](#deploy-to-flyio)).
 
-`CURRICULUM_URL` is optional. Set it to your curriculum page (e.g. `CURRICULUM_URL=https://edwarddonner.com/curriculum/`) and the Avatar can give each course's Udemy link with your current coupon, read from that page every 15 minutes. It expects that page's format (a `window.EDC_CONFIG` block of coupons and a `BASE` map of course URLs); leave it unset otherwise.
+`CURRICULUM_URL` is optional. Set it to your courses page (e.g. `CURRICULUM_URL=https://edwarddonner.com/courses/`) and the Avatar can give each course's Udemy link with your current coupon, read from that page every 15 minutes. It expects that page's format (a `window.EDC_CONFIG` block of coupons, with optional `fdeUrl` and `sdlcUrl` course URLs, and a `BASE` map of the other course URLs); leave it unset otherwise.
 
 ### OpenRouter
 

@@ -5,7 +5,8 @@ from app import agent, knowledge
 
 def test_fetch_text_loads():
     text = knowledge.fetch_text()
-    assert "edwarddonner.com/curriculum" in text
+    assert "edwarddonner.com/courses/" in text
+    assert "`accountable`" in text  # the newest course's repo
     assert "raw.githubusercontent.com" in text
 
 
@@ -31,6 +32,7 @@ def test_fetch_params_use_preinstalled_binary():
 # ---- The allow-list enforced in code (OwnerSitesFetch), not just in the prompt ----
 
 ALLOWED = [
+    "https://edwarddonner.com/courses/",
     "https://edwarddonner.com/curriculum/",
     "https://www.edwarddonner.com/2026/10/14/ai-fde-the-forward-deployed-engineer-agentic-ai-architect/",
     "http://edwarddonner.com/",
